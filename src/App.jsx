@@ -41,9 +41,8 @@ function App() {
   const toggleMusic = () => {
     const audio = document.getElementById("birthday-audio");
     if (!audio) return;
-    if (musicOn) audio.pause();
-    else audio.play().catch(() => setGuestStatus("Add an audio file to public/music/birthday-song.mp3 to enable music."));
-    setMusicOn(!musicOn);
+    if (musicOn) { audio.pause(); setMusicOn(false); }
+    else audio.play().then(() => setMusicOn(true)).catch(() => setMusicOn(false));
   };
   const submitMessage = async (e) => {
     e.preventDefault();
@@ -51,8 +50,6 @@ function App() {
     if (!name || !message) return setGuestStatus("Please add your name and a message.");
     if (name.length > 45 || message.length > 500) return setGuestStatus("Please keep your name under 45 characters and message under 500.");
     const item = { name, message, createdAt: new Date().toISOString() };
-    console.log("Firebase enabled:", firebaseEnabled);
-    console.log("Firestore database:", db);
     try {
       if (firebaseEnabled) {
         await addDoc(collection(db, "birthdayMessages"), { ...item, createdAt: serverTimestamp() });
@@ -113,8 +110,7 @@ function App() {
 
       <section className="memories section-pad" id="memories">
         <Reveal><SectionHeading eyebrow="01 / THE GOOD OLD DAYS" title="Little moments. Big memories." sub="A collection of moments that deserve a place in the story." /></Reveal>
-        <div className="memory-grid">{data.memories.map((m, i) => <Reveal key={i}><article className={`memory-card memory-${i+1}`}><div className="memory-image">{m.src ? <img src={m.src} alt={m.caption}/> : <div className="photo-placeholder"><span>YOUR PHOTO HERE</span><Gift size={25}/><small>Add an image in src/data.js</small></div>}<span className="photo-number">0{i+1}</span></div><div className="memory-meta"><span>{m.date}</span><p>{m.caption}</p></div></article></Reveal>)}</div>
-        <p className="small-note">The photos are placeholders for now. Add your own in <code>src/data.js</code> and <code>public/images/memories/</code>.</p>
+        <div className="memory-grid">{data.memories.map((m, i) => <Reveal key={i} className={`memory-${i+1}`}><article className="memory-card"><div className="memory-image">{m.src ? <img src={m.src} alt={m.caption}/> : <div className="photo-placeholder"><span>YOUR PHOTO HERE</span><Gift size={25}/><small>Add an image in src/data.js</small></div>}<span className="photo-number">0{i+1}</span></div><div className="memory-meta"><span>{m.date}</span><p>{m.caption}</p></div></article></Reveal>)}</div>
       </section>
 
       <section className="letter-section section-pad" id="letter">
@@ -130,7 +126,7 @@ function App() {
       <section className="quiz-section section-pad" id="quiz">
         <div className="quiz-intro"><span className="eyebrow">04 / JUST FOR FUN</span><h2>How well do<br/>you know <em>us?</em></h2><p>A tiny friendship challenge. No pressure, but your reputation may be at stake.</p><div className="quiz-decoration">✳</div></div>
         <div className="quiz-panel">
-          {!quizDone ? <><div className="quiz-top"><span>QUESTION {quizIndex+1} / {data.quiz.length}</span><span>{Math.round((quizIndex/data.quiz.length)*100)}% COMPLETE</span></div><div className="progress"><span style={{width: `${((quizIndex+1)/data.quiz.length)*100}%`}}/></div><h3>{data.quiz[quizIndex].q}</h3><div className="quiz-options">{data.quiz[quizIndex].a.map((a,i)=><button key={a} className={`quiz-option ${answer===i ? "selected" : ""} ${answer!==null && i===data.quiz[quizIndex].correct ? "correct" : ""}`} onClick={()=>chooseAnswer(i)}><span>{String.fromCharCode(65+i)}</span>{a}{answer!==null && i===data.quiz[quizIndex].correct && <Check size={17}/>}</button>)}</div>{answer!==null && <div className="quiz-feedback"><p>{answer===data.quiz[quizIndex].correct ? "Lovely answer." : "A fair guess."} {data.quiz[quizIndex].note}</p><button className="text-link" onClick={nextQuestion}>{quizIndex===data.quiz.length-1 ? "See my result" : "Next question"} <ChevronRight size={16}/></button></div>}</> : <div className="quiz-result"><span className="eyebrow">CHALLENGE COMPLETE</span><div className="result-number">{quizScore}<small>/{data.quiz.length}</small></div><h3>{quizScore===data.quiz.length ? "Friendship expert." : "A friendship in progress."}</h3><p>Either way, the best part is all the memories still waiting to happen.</p><button className="text-link" onClick={()=>{setQuizIndex(0);setQuizScore(0);setQuizDone(false);setAnswer(null);}}>Play again ↗</button></div>}</div>
+          {!quizDone ? <><div className="quiz-top"><span>QUESTION {quizIndex+1} / {data.quiz.length}</span><span>{Math.round(((quizIndex+(answer!==null?1:0))/data.quiz.length)*100)}% COMPLETE</span></div><div className="progress"><span style={{width: `${((quizIndex+(answer!==null?1:0))/data.quiz.length)*100}%`}}/></div><h3>{data.quiz[quizIndex].q}</h3><div className="quiz-options">{data.quiz[quizIndex].a.map((a,i)=><button key={a} className={`quiz-option ${answer===i ? "selected" : ""} ${answer!==null && i===data.quiz[quizIndex].correct ? "correct" : ""}`} onClick={()=>chooseAnswer(i)}><span>{String.fromCharCode(65+i)}</span>{a}{answer!==null && i===data.quiz[quizIndex].correct && <Check size={17}/>}</button>)}</div>{answer!==null && <div className="quiz-feedback"><p>{answer===data.quiz[quizIndex].correct ? "Lovely answer." : "A fair guess."} {data.quiz[quizIndex].note}</p><button className="text-link" onClick={nextQuestion}>{quizIndex===data.quiz.length-1 ? "See my result" : "Next question"} <ChevronRight size={16}/></button></div>}</> : <div className="quiz-result"><span className="eyebrow">CHALLENGE COMPLETE</span><div className="result-number">{quizScore}<small>/{data.quiz.length}</small></div><h3>{quizScore===data.quiz.length ? "Friendship expert." : "A friendship in progress."}</h3><p>Either way, the best part is all the memories still waiting to happen.</p><button className="text-link" onClick={()=>{setQuizIndex(0);setQuizScore(0);setQuizDone(false);setAnswer(null);}}>Play again ↗</button></div>}</div>
       </section>
 
       <section className="guestbook-section section-pad" id="guestbook">
